@@ -85,7 +85,7 @@ def get_weather(city: str) -> dict:
     for forecast_item in data["list"]:
         item_utc_dt = datetime.fromtimestamp(forecast_item["dt"], tz=timezone.utc)
         item_local_dt = item_utc_dt.astimezone(city_timezone)
-        item_local_date_obj = item_local_dt.date()  # датааааа
+        item_local_date_obj = item_local_dt.date()  # датааааафывфвы
 
         if item_local_date_obj not in processed_local_dates and len(daily_forecasts_str_list) < 3:
             # Занимаемся собирательством прогноза
@@ -99,6 +99,7 @@ def get_weather(city: str) -> dict:
             if not forecasts_for_this_local_day:
                 continue
 
+            # Минимальная, максимальная температура за день
             min_temp_day = min(d_item["main"]["temp_min"] for d_item in forecasts_for_this_local_day)
             max_temp_day = max(d_item["main"]["temp_max"] for d_item in forecasts_for_this_local_day)
 
@@ -106,6 +107,7 @@ def get_weather(city: str) -> dict:
             midday_forecast_item = forecasts_for_this_local_day[len(forecasts_for_this_local_day) // 2]
             weather_desc_day = midday_forecast_item["weather"][0]["description"].capitalize()
 
+            # Расчёт дней
             days_diff = (item_local_date_obj - today_local_date).days
             if days_diff == 1:
                 day_label = "Завтра"
@@ -114,11 +116,13 @@ def get_weather(city: str) -> dict:
             else:
                 day_label = f"Через {days_diff} дня"
 
+            # "приготовле (я не помню что я хотел тут написать, поэтому оставлю так)
             day_str_formatted = (f"{day_label} ({item_local_date_obj.strftime('%d.%m')}): "
                                  f"{min_temp_day:.0f}°C / {max_temp_day:.0f}°C, {weather_desc_day}")
             daily_forecasts_str_list.append(day_str_formatted)
             processed_local_dates.add(item_local_date_obj)
 
+        # Составление читабельного текста
         readable_output = (
             f"📍 **Погода в г. {data['city']['name']}**\n\n"
             f"🌡 **Сейчас:** {temp_now:.0f}°C (ощущается как {feels_like_now:.0f}°C)\n"
