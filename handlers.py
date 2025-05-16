@@ -2,6 +2,7 @@ from aiogram import types, Router, F
 from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 
+from clothing_advisor import ClothingAdvisor
 from weather import get_weather
 from states import UserCity
 
@@ -10,6 +11,8 @@ import keyboard as kb
 # Создаём роутер для регистрации обработчиков
 router = Router()
 
+# Создаём "советчика"
+advisor = ClothingAdvisor()
 
 # Обработчик команды /start
 @router.message(CommandStart())
@@ -36,7 +39,7 @@ async def change_city(message: types.Message, state: FSMContext):
     await state.set_state(UserCity.city)
     await message.answer("Пожалуйста, напиши город, который будешь отслеживать 🙃")
 
-# Обработчик сообщений с названием города
+# Логика обработки погоды
 @router.message(F.text == "Показать прогноз погоды.")
 async def weather_command(message: types.Message, state: FSMContext):
     data = await state.get_data()
@@ -48,7 +51,22 @@ async def weather_command(message: types.Message, state: FSMContext):
 
         return
     weather_info = get_weather(city)
-    await message.answer(weather_info)
+
+    if "error" in weather_info:
+        await message.reply(weather_info["error"])
+    else:
+        forecast_text = weather_info["readable_text"]
+        recommendation_input = weather_info["recommendation_input"]
+
+        clothing_recommendations_text = advisor.get_recommendation(
+            temp_feels_like=recommendation_input["temp_feels_like"],
+            weather_id=recommendation_input["weather_id"],
+            wind_speed=recommendation_input["wind_speed"],
+            humidity=recommendation_input["humidity"]
+        )
+
+        full_response = forecast_text + "\n" + clothing_recommendations_text
+        await message.reply(full_response, parse_mode="Markdown")
 
 @router.message()
 async def non_command_handler(message: types.Message):
