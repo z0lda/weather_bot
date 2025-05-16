@@ -3,12 +3,24 @@ from datetime import datetime, timedelta
 from config import WEATHER_API_KEY
 
 
-def get_weather(city):
+def get_weather(city: str) -> dict:
     # Запрос к API-прогнозу погоды по городу
     url = f"http://api.openweathermap.org/data/2.5/forecast?q={city}&appid={WEATHER_API_KEY}&units=metric&lang=ru"
-    response = requests.get(url)
-    if response.status_code != 200:
-        return "Город не найден."
+    try:
+        response = requests.get(url)
+        response.raise_for_status() # Проверяем тут на HTTP ошибочки
+
+    # Обработка возможных исключений
+    except requests.exceptions.Timeout:
+        return {"error": "Сервер не отвечает. Попробуйте позже."}
+    except requests.exceptions.HTTPError as e:
+        if response.status_code == 401:
+            return {"error": "Неверный или недействительный API ключ."}
+        if response.status_code == 404:
+            return {"error": f"Город {city} не найден. Попробуйте снова."}
+        return {"error": f"Произошла ошибка при получении погоды: {e}."}
+    except requests.exceptions.RequestException as e:
+        return {"error": f"Сетевая ошибка: {e}. Проверьте подключение"}
 
     data = response.json()
 
