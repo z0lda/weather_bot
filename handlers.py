@@ -34,13 +34,13 @@ async def set_city(message: types.Message, state: FSMContext):
     await message.answer("Город успешно отслеживается!🥳\nВыбери в меню необходимый тебе пункт.",
                          reply_markup=kb.main)
 
-@router.message(F.text == "Поменять отслеживаемый город.")
+@router.message(F.text == "Поменять отслеживаемый город")
 async def change_city(message: types.Message, state: FSMContext):
     await state.set_state(UserCity.city)
     await message.answer("Пожалуйста, напиши город, который будешь отслеживать 🙃")
 
 # Логика обработки погоды
-@router.message(F.text == "Показать прогноз погоды.")
+@router.message(F.text == "Показать прогноз погоды")
 async def weather_command(message: types.Message, state: FSMContext):
     data = await state.get_data()
     city = data.get("city")
